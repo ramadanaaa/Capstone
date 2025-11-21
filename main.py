@@ -29,6 +29,15 @@ def validate_plate(text):
         return final
     return None
 
+
+# =====================================================
+# ANTI-SPAM SYSTEM 
+# =====================================================
+last_plate = None        # plat terakhir yang terdeteksi
+last_status = None       # "VALID" / "INVALID"
+# =====================================================
+
+
 # ------------------------------
 # Start camera
 # ------------------------------
@@ -71,18 +80,28 @@ while True:
             # OCR
             raw = pytesseract.image_to_string(
                 thresh,
-                config='--oem 3 --psm 7 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+                config='--oem 3 --psm 8 -c tessedit_char_whitelist=ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
             ).strip()
 
             valid = validate_plate(raw)
 
             if valid:
                 plate_text = valid
+                status = "VALID"
             else:
                 plate_text = "INVALID"
+                status = "INVALID"
 
-            # print ke terminal
-            print(f"[DETEKSI PLAT] {plate_text}")
+
+            # =====================================================
+            # PRINT HANYA JIKA BERBEDA DARI SEBELUMNYA (ANTI-SPAM)
+            # =====================================================
+            if plate_text != last_plate or status != last_status:
+                print(f"[DETEKSI PLAT] {plate_text}")
+                last_plate = plate_text
+                last_status = status
+            # =====================================================
+
 
             # tampilkan crop plate
             cv2.imshow("Plate Region", imutils.resize(plate_img, width=300))
